@@ -1,0 +1,5 @@
+outs:
+- md5: a863bdaea6d7cea404ebb729464f018b
+  size: 5121
+  hash: md5
+  path: scaler.pkl
