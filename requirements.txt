@@ -5,3 +5,4 @@ numpy
 scikit-learn
 mlflow
 pydantic
+dvc[gdrive]==3.55.2
