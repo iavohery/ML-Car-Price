@@ -16,6 +16,12 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
+import mlflow
+import mlflow.sklearn
+
+# Nom de l'expérience : regroupe tous tes essais dans l'interface MLflow
+mlflow.set_experiment("car_price_prediction")
+
 # ============================================================
 # ETAPE 1 : Chargement des données
 # ============================================================
@@ -132,21 +138,7 @@ X_train_scaled = scaler.fit_transform(X_train)
 X_test_scaled = scaler.transform(X_test)
 
 # ============================================================
-# ETAPE 6 : Entraînement des modèles
-# ============================================================
-
-# Modèle simple (baseline)
-lr = LinearRegression()
-lr.fit(X_train_scaled, y_train)
-pred_lr = lr.predict(X_test_scaled)
-
-# Modèle plus puissant
-rf = RandomForestRegressor(n_estimators=200, random_state=42)
-rf.fit(X_train, y_train)
-pred_rf = rf.predict(X_test)
-
-# ============================================================
-# ETAPE 7 : Évaluation
+# ETAPE 6 et 7 : Entraînement + Évaluation, trackés avec MLflow
 # ============================================================
 def evaluate(name, y_true, y_pred):
     mae = mean_absolute_error(y_true, y_pred)
@@ -156,22 +148,50 @@ def evaluate(name, y_true, y_pred):
     print(f"MAE  : {mae:.2f}")
     print(f"RMSE : {rmse:.2f}")
     print(f"R²   : {r2:.4f}")
+    return mae, rmse, r2
 
-evaluate("Régression Linéaire", y_test, pred_lr)
-evaluate("Random Forest", y_test, pred_rf)
+# ---- Run 1 : Régression Linéaire (baseline) ----
+with mlflow.start_run(run_name="linear_regression"):
+    lr = LinearRegression()
+    lr.fit(X_train_scaled, y_train)
+    pred_lr = lr.predict(X_test_scaled)
+    mae, rmse, r2 = evaluate("Régression Linéaire", y_test, pred_lr)
+
+    mlflow.log_param("model_type", "LinearRegression")
+    mlflow.log_metric("mae", mae)
+    mlflow.log_metric("rmse", rmse)
+    mlflow.log_metric("r2", r2)
+    mlflow.sklearn.log_model(lr, "model")
+
+# ---- Run 2 : Random Forest ----
+n_estimators = 200
+
+with mlflow.start_run(run_name="random_forest"):
+    rf = RandomForestRegressor(n_estimators=n_estimators, random_state=42)
+    rf.fit(X_train, y_train)
+    pred_rf = rf.predict(X_test)
+    mae, rmse, r2 = evaluate("Random Forest", y_test, pred_rf)
+
+    mlflow.log_param("model_type", "RandomForestRegressor")
+    mlflow.log_param("n_estimators", n_estimators)
+    mlflow.log_metric("mae", mae)
+    mlflow.log_metric("rmse", rmse)
+    mlflow.log_metric("r2", r2)
+    mlflow.sklearn.log_model(rf, "model")
 
 # ============================================================
-# ETAPE 8 : Sauvegarde du modèle (Model.pkl)
+# ETAPE 8 : Sauvegarde du modèle pour le reste du pipeline (Model.pkl)
 # ============================================================
+# On garde ce pickle "manuel" en plus de MLflow car c'est ce fichier
+# que FastAPI et predict.py iront charger directement.
 with open("model.pkl", "wb") as f:
     pickle.dump(rf, f)
 
 with open("scaler.pkl", "wb") as f:
     pickle.dump(scaler, f)
 
-# Sauvegarder aussi la liste des colonnes utilisées à l'entraînement
-# (indispensable pour que l'API FastAPI reformate les nouvelles données pareil)
 with open("columns.pkl", "wb") as f:
     pickle.dump(list(X.columns), f)
 
 print("\nModèle, scaler et colonnes sauvegardés avec succès !")
+print("Lance 'mlflow ui' dans ton terminal pour voir tes expériences.")

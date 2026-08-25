@@ -1,0 +1,49 @@
+name: CI - Tests
+
+# Déclencheur : à chaque push sur la branche main
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Récupère le code du repo sur le runner
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      # 2. Installe Python
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 3. Installe les dépendances du projet (racine) + celles des tests (src/)
+      - name: Installer les dépendances
+        run: |
+          pip install -r requirements.txt
+          pip install -r src/requirements-test.txt
+
+      # 4. Récupère model.pkl / columns.pkl / scaler.pkl depuis Google Drive via DVC
+      #    (les .dvc et la config remote vivent dans .dvc/ à la racine)
+      - name: DVC pull (récupérer modèle + données)
+        env:
+          GDRIVE_SA_CREDENTIALS: ${{ secrets.GDRIVE_SA_CREDENTIALS }}
+        run: |
+          echo "$GDRIVE_SA_CREDENTIALS" > gdrive-sa-key.json
+          dvc remote modify myremote --local gdrive_use_service_account true
+          dvc remote modify myremote --local gdrive_service_account_json_file_path gdrive-sa-key.json
+          dvc pull
+
+      # 5. Lance les tests (main.py charge model.pkl via un chemin relatif,
+      #    donc on se place dans src/ avant de lancer pytest)
+      - name: Lancer pytest
+        working-directory: src
+        run: pytest tests/ -v
+
+      # 6. Nettoyage (supprime la clé sensible du runner, par précaution)
+      - name: Nettoyage
+        if: always()
+        run: rm -f gdrive-sa-key.json

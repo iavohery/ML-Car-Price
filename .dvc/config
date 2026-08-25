@@ -1,0 +1,6 @@
+[core]
+    remote = myremote
+['remote "myremote"']
+    url = gdrive://1qburcfScn-fZ4i_nVuMx62oxLskG9bzR
+    gdrive_client_id = 1011685954864-rl8rdihu1rrvecn4uf2u7unuamjhoi1c.apps.googleusercontent.com
+    gdrive_client_secret = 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
