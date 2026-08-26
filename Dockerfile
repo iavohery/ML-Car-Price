@@ -11,10 +11,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Maintenant on copie le reste du code (API + fichiers du modèle)
-COPY main.py .
-COPY model.pkl .
-COPY scaler.pkl .
-COPY columns.pkl .
+# Chemins préfixés par src/ car le contexte de build est la racine du projet
+COPY src/main.py .
+COPY src/model.pkl .
+COPY src/scaler.pkl .
+COPY src/columns.pkl .
 
 # Port sur lequel l'API va écouter à l'intérieur du conteneur
 EXPOSE 8000
