@@ -7,8 +7,8 @@ WORKDIR /app
 # On copie d'abord requirements.txt seul (et pas tout le code) pour profiter
 # du cache Docker : si le code change mais pas les dépendances, Docker ne
 # réinstalle pas tout à chaque build, ce qui accélère beaucoup les rebuilds
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-api.txt .
+RUN pip install --no-cache-dir -r requirements-api.txt
 
 # Maintenant on copie le reste du code (API + fichiers du modèle)
 # Chemins préfixés par src/ car le contexte de build est la racine du projet
