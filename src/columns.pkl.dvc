@@ -1,5 +1,5 @@
 outs:
-- md5: e61dd8a22aec3269f4f4e804fbae14c4
-  size: 2091
+- md5: 355cc19e8287f43c6bc18c6108fdf009
+  size: 2068
   hash: md5
   path: columns.pkl

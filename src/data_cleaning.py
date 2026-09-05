@@ -78,6 +78,18 @@ def remove_price_outliers(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def remove_mileage_outliers(df: pd.DataFrame) -> pd.DataFrame:
+    """Supprime les kilométrages aberrants (méthode IQR), qui faussent
+    sinon fortement la corrélation Mileage/Price (quelques erreurs de
+    saisie avec des valeurs délirantes suffisent à écraser le signal)."""
+    df = df.copy()
+    Q1 = df["Mileage"].quantile(0.25)
+    Q3 = df["Mileage"].quantile(0.75)
+    IQR = Q3 - Q1
+    df = df[(df["Mileage"] >= max(0, Q1 - 1.5 * IQR)) & (df["Mileage"] <= Q3 + 1.5 * IQR)]
+    return df
+
+
 def full_cleaning_pipeline(df: pd.DataFrame, current_year: int = 2026) -> pd.DataFrame:
     """Applique tout le nettoyage dans l'ordre, comme dans train.py."""
     df = df.drop_duplicates()
@@ -106,6 +118,7 @@ def full_cleaning_pipeline(df: pd.DataFrame, current_year: int = 2026) -> pd.Dat
     df = df[df["Mileage"] >= 0]
 
     df = remove_price_outliers(df)
+    df = remove_mileage_outliers(df)
     df = compute_car_age(df, current_year=current_year)
 
     return df

@@ -96,3 +96,19 @@ def test_predict_unknown_manufacturer_does_not_crash():
 
     response = client.post("/predict", json=car)
     assert response.status_code == 200
+
+
+def test_predict_explain_returns_range_and_factors():
+    response = client.post("/predict-explain", json=VALID_CAR)
+    assert response.status_code == 200
+    data = response.json()
+    assert "predicted_price" in data
+    assert "price_range" in data
+    assert data["price_range"]["low"] <= data["predicted_price"] <= data["price_range"]["high"]
+    assert isinstance(data["top_factors"], list)
+    assert len(data["top_factors"]) > 0
+
+
+def test_model_info_returns_metrics():
+    response = client.get("/model-info")
+    assert response.status_code == 200

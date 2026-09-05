@@ -17,6 +17,7 @@ from data_cleaning import (
     clean_leather_interior,
     compute_car_age,
     remove_price_outliers,
+    remove_mileage_outliers,
     full_cleaning_pipeline,
 )
 
@@ -66,6 +67,12 @@ def test_remove_price_outliers_drops_low_prices():
     df = pd.DataFrame({"Price": [50, 15000, 16000, 15500, 14800]})
     result = remove_price_outliers(df)
     assert 50 not in result["Price"].tolist()
+
+
+def test_remove_mileage_outliers_drops_extreme_values():
+    df = pd.DataFrame({"Mileage": [50000, 60000, 55000, 58000, 5000000]})
+    result = remove_mileage_outliers(df)
+    assert 5000000 not in result["Mileage"].tolist()
 
 
 def test_full_cleaning_pipeline_no_missing_values_on_key_columns():

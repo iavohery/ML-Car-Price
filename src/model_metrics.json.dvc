@@ -1,0 +1,5 @@
+outs:
+- md5: 70366da1ee16068e848a853b1b4c9759
+  size: 163
+  hash: md5
+  path: model_metrics.json

@@ -2,3 +2,4 @@
 /columns.pkl
 /scaler.pkl
 /mlruns
+/model_metrics.json

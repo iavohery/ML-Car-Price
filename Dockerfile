@@ -16,6 +16,7 @@ COPY src/main.py .
 COPY src/model.pkl .
 COPY src/scaler.pkl .
 COPY src/columns.pkl .
+COPY src/model_metrics.json .
 
 # Port sur lequel l'API va écouter à l'intérieur du conteneur
 EXPOSE 8000
