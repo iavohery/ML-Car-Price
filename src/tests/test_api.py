@@ -112,3 +112,18 @@ def test_predict_explain_returns_range_and_factors():
 def test_model_info_returns_metrics():
     response = client.get("/model-info")
     assert response.status_code == 200
+
+
+def test_categories_returns_expected_fields():
+    response = client.get("/categories")
+    assert response.status_code == 200
+    data = response.json()
+    expected_fields = {
+        "manufacturer", "category", "fuel_type",
+        "gear_box_type", "drive_wheels", "wheel", "color",
+    }
+    assert expected_fields.issubset(data.keys())
+    # Chaque champ doit contenir au moins une valeur connue du modèle
+    for field in expected_fields:
+        assert isinstance(data[field], list)
+        assert len(data[field]) > 0

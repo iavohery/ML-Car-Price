@@ -110,6 +110,32 @@ def get_model_info():
     return model_metrics
 
 
+@app.get("/categories")
+def get_categories():
+    """
+    Liste, pour chaque champ catégoriel, les valeurs que le modèle
+    reconnaît réellement — dérivées directement des colonnes one-hot
+    encodées à l'entraînement (columns.pkl). Source de vérité unique :
+    si une valeur n'apparaît pas ici, le modèle ne l'a jamais vue.
+    """
+    prefixes = {
+        "manufacturer": "Manufacturer_",
+        "category": "Category_",
+        "fuel_type": "Fuel type_",
+        "gear_box_type": "Gear box type_",
+        "drive_wheels": "Drive wheels_",
+        "wheel": "Wheel_",
+        "color": "Color_",
+    }
+    result = {}
+    for field, prefix in prefixes.items():
+        values = sorted(
+            col[len(prefix):] for col in columns if col.startswith(prefix)
+        )
+        result[field] = values
+    return result
+
+
 @app.post("/predict")
 def predict_price(car: CarFeatures):
     """Prédiction simple : un seul chiffre."""
