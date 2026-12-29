@@ -1,6 +1,6 @@
 """
-API FastAPI pour prédire le prix d'une voiture, avec transparence :
-fourchette de confiance, facteurs d'influence, métriques du modèle.
+API FastAPI pour estimer le prix d'une voiture et expliquer les résultats
+avec une fourchette de prix, les principaux facteurs et les performances du modèle.
 
 Lancer avec :
     uvicorn main:app --reload
@@ -15,24 +15,26 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-# ============================================================
-# 1. Charger le modèle, les colonnes, et les métriques
-# ============================================================
+
+# On récupère le modèle entraîné ainsi que les colonnes utilisées lors de l'entraînement.
 with open("model.pkl", "rb") as f:
     model = pickle.load(f)
 
 with open("columns.pkl", "rb") as f:
     columns = pickle.load(f)
 
+# Les métriques sont chargées si le fichier existe, sinon on garde une indication.
 try:
     with open("model_metrics.json", "r") as f:
         model_metrics = json.load(f)
 except FileNotFoundError:
     model_metrics = {"note": "Métriques non disponibles (modèle entraîné avant leur ajout)"}
 
+
 app = FastAPI(title="API Prédiction Prix Voiture", version="2.0")
 
-# Autorise l'interface web (servie séparément, ex: GitHub Pages) à appeler l'API
+
+# Permet à l'application web de communiquer avec cette API.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -60,12 +62,14 @@ class CarFeatures(BaseModel):
 
 
 def set_category(row: pd.DataFrame, prefix: str, value: str):
+    # Active la colonne correspondant à la catégorie choisie, si elle existe.
     col_name = f"{prefix}_{value}"
     if col_name in row.columns:
         row[col_name] = 1
 
 
 def build_feature_row(car: CarFeatures) -> pd.DataFrame:
+    # Prépare une ligne avec les mêmes colonnes que celles utilisées pour entraîner le modèle.
     row = pd.DataFrame(0, index=[0], columns=columns)
 
     row["Car Age"] = 2026 - car.prod_year
@@ -79,6 +83,7 @@ def build_feature_row(car: CarFeatures) -> pd.DataFrame:
     if "Turbo" in row.columns:
         row["Turbo"] = int(car.turbo)
 
+    # Ajoute les catégories de la voiture dans le format attendu par le modèle.
     set_category(row, "Manufacturer", car.manufacturer.upper())
     set_category(row, "Category", car.category)
     set_category(row, "Fuel type", car.fuel_type)
@@ -91,7 +96,7 @@ def build_feature_row(car: CarFeatures) -> pd.DataFrame:
 
 
 def humanize_feature_name(name: str) -> str:
-    """'Manufacturer_TOYOTA' -> 'Manufacturer: TOYOTA', 'Car Age' -> 'Car Age'."""
+    """Rend les noms des caractéristiques plus faciles à lire."""
     for prefix in ["Manufacturer_", "Category_", "Fuel type_", "Gear box type_",
                    "Drive wheels_", "Wheel_", "Color_", "Doors_"]:
         if name.startswith(prefix):
@@ -106,17 +111,16 @@ def health_check():
 
 @app.get("/model-info")
 def get_model_info():
-    """Transparence : performance mesurée du modèle sur des données jamais vues."""
+    """Retourne les métriques pour consulter les performances du modèle."""
     return model_metrics
 
 
 @app.get("/categories")
 def get_categories():
     """
-    Liste, pour chaque champ catégoriel, les valeurs que le modèle
-    reconnaît réellement — dérivées directement des colonnes one-hot
-    encodées à l'entraînement (columns.pkl). Source de vérité unique :
-    si une valeur n'apparaît pas ici, le modèle ne l'a jamais vue.
+    Retourne les catégories que le modèle connaît réellement.
+    Elles sont récupérées directement depuis les colonnes sauvegardées
+    après l'entraînement.
     """
     prefixes = {
         "manufacturer": "Manufacturer_",
@@ -138,7 +142,7 @@ def get_categories():
 
 @app.post("/predict")
 def predict_price(car: CarFeatures):
-    """Prédiction simple : un seul chiffre."""
+    """Retourne le prix estimé à partir des informations de la voiture."""
     row = build_feature_row(car)
     prediction = model.predict(row)[0]
     return {"predicted_price": round(float(prediction), 2)}
@@ -147,16 +151,13 @@ def predict_price(car: CarFeatures):
 @app.post("/predict-explain")
 def predict_with_explanation(car: CarFeatures):
     """
-    Prédiction enrichie et transparente :
-    - fourchette de confiance (calculée à partir du désaccord entre les
-      arbres du Random Forest sur CETTE voiture précise — si les arbres
-      sont d'accord, la fourchette est étroite ; sinon elle s'élargit)
-    - facteurs les plus influents pris en compte par le modèle
+    Retourne une prédiction accompagnée de quelques explications :
+    la fourchette de prix et les caractéristiques qui influencent le plus le résultat.
     """
     row = build_feature_row(car)
 
     if hasattr(model, "estimators_"):
-        # Random Forest : chaque arbre vote, on regarde leur dispersion
+        # On compare les prédictions des arbres pour mesurer leur dispersion.
         tree_predictions = np.array([tree.predict(row)[0] for tree in model.estimators_])
         mean_pred = float(tree_predictions.mean())
         std_pred = float(tree_predictions.std())
@@ -164,11 +165,12 @@ def predict_with_explanation(car: CarFeatures):
         high = round(mean_pred + 1.96 * std_pred, 2)
         n_trees = len(tree_predictions)
     else:
-        # Régression linéaire : pas d'ensemble d'arbres, fourchette non calculée ainsi
+        # Si le modèle n'est pas une forêt d'arbres, on utilise directement sa prédiction.
         mean_pred = float(model.predict(row)[0])
         low = high = round(mean_pred, 2)
         n_trees = None
 
+    # Récupère les cinq caractéristiques les plus importantes, si le modèle les fournit.
     top_factors = []
     if hasattr(model, "feature_importances_"):
         importances = model.feature_importances_

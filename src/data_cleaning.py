@@ -1,11 +1,10 @@
 """
-Fonctions de nettoyage des données, extraites de train.py pour être
-réutilisables et testables indépendamment (sans relancer tout le pipeline
-d'entraînement).
+Fonctions de nettoyage des données, extraites de train.py pour pouvoir
+être réutilisées et testées indépendamment du pipeline d'entraînement.
 
-Utilisées par :
-    - train.py (pipeline d'entraînement complet)
-    - tests/test_data_cleaning.py (tests unitaires)
+Utilisées dans :
+- train.py
+- tests/test_data_cleaning.py
 """
 
 import numpy as np
@@ -13,7 +12,7 @@ import pandas as pd
 
 
 def clean_mileage(df: pd.DataFrame) -> pd.DataFrame:
-    """Convertit '186005 km' -> 186005.0 (float)."""
+    """Convertit le kilométrage en valeur numérique."""
     df = df.copy()
     df["Mileage"] = (
         df["Mileage"].astype(str).str.replace(" km", "", regex=False).astype(float)
@@ -22,7 +21,7 @@ def clean_mileage(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def clean_levy(df: pd.DataFrame) -> pd.DataFrame:
-    """Remplace '-' par NaN, convertit en float, remplit par la médiane."""
+    """Remplace les valeurs manquantes par la médiane."""
     df = df.copy()
     df["Levy"] = df["Levy"].replace("-", np.nan).astype(float)
     df["Levy"] = df["Levy"].fillna(df["Levy"].median())
@@ -30,7 +29,7 @@ def clean_levy(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def clean_engine_volume(df: pd.DataFrame) -> pd.DataFrame:
-    """Sépare '2.0 Turbo' en Engine volume=2.0 + colonne Turbo=1."""
+    """Sépare la cylindrée de l'indication Turbo."""
     df = df.copy()
     df["Turbo"] = df["Engine volume"].astype(str).str.contains("Turbo").astype(int)
     df["Engine volume"] = (
@@ -40,7 +39,7 @@ def clean_engine_volume(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def clean_doors(df: pd.DataFrame) -> pd.DataFrame:
-    """Corrige le bug Excel classique ('04-May' -> '4-5')."""
+    """Corrige les valeurs de portes modifiées par Excel."""
     df = df.copy()
     doors_mapping = {
         "02-Mar": "2-3",
@@ -52,14 +51,14 @@ def clean_doors(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def clean_leather_interior(df: pd.DataFrame) -> pd.DataFrame:
-    """Convertit 'Yes'/'No' en 1/0."""
+    """Convertit les réponses Yes/No en valeurs numériques."""
     df = df.copy()
     df["Leather interior"] = df["Leather interior"].map({"Yes": 1, "No": 0})
     return df
 
 
 def compute_car_age(df: pd.DataFrame, current_year: int = 2026) -> pd.DataFrame:
-    """Ajoute 'Car Age' = current_year - Prod. year, supprime 'Prod. year'."""
+    """Calcule l'âge du véhicule à partir de son année de production."""
     df = df.copy()
     df["Car Age"] = current_year - df["Prod. year"]
     df = df.drop(columns=["Prod. year"])
@@ -67,7 +66,7 @@ def compute_car_age(df: pd.DataFrame, current_year: int = 2026) -> pd.DataFrame:
 
 
 def remove_price_outliers(df: pd.DataFrame) -> pd.DataFrame:
-    """Supprime les prix aberrants (méthode IQR) et les prix <= 100."""
+    """Retire les prix trop éloignés des valeurs habituelles."""
     df = df.copy()
     df = df[df["Price"] > 100]
 
@@ -79,9 +78,7 @@ def remove_price_outliers(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def remove_mileage_outliers(df: pd.DataFrame) -> pd.DataFrame:
-    """Supprime les kilométrages aberrants (méthode IQR), qui faussent
-    sinon fortement la corrélation Mileage/Price (quelques erreurs de
-    saisie avec des valeurs délirantes suffisent à écraser le signal)."""
+    """Retire les kilométrages anormalement élevés ou faibles."""
     df = df.copy()
     Q1 = df["Mileage"].quantile(0.25)
     Q3 = df["Mileage"].quantile(0.75)
@@ -91,7 +88,7 @@ def remove_mileage_outliers(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def full_cleaning_pipeline(df: pd.DataFrame, current_year: int = 2026) -> pd.DataFrame:
-    """Applique tout le nettoyage dans l'ordre, comme dans train.py."""
+    """Applique toutes les étapes de nettoyage dans le bon ordre."""
     df = df.drop_duplicates()
     if "ID" in df.columns:
         df = df.drop(columns=["ID"])

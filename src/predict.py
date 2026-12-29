@@ -1,17 +1,13 @@
 """
-Script pour interroger le modèle entraîné : tu saisis les caractéristiques
-d'une voiture, le script prédit son prix.
-
-À exécuter dans le même dossier que model.pkl et columns.pkl
-(générés par train.py).
+Script pour saisir les caractéristiques d'une voiture et obtenir une estimation de son prix.
+À exécuter dans le même dossier que model.pkl et columns.pkl.
 """
 
 import pandas as pd
 import pickle
 
-# ============================================================
-# 1. Charger le modèle et la liste des colonnes attendues
-# ============================================================
+
+# Chargement du modèle et des colonnes utilisées pendant l'entraînement.
 with open("model.pkl", "rb") as f:
     model = pickle.load(f)
 
@@ -22,14 +18,6 @@ print(f"Modèle chargé. Il attend {len(columns)} colonnes en entrée.\n")
 
 
 def set_category(row, prefix, value):
-    """
-    Active (met à 1) la bonne colonne one-hot pour une variable catégorielle.
-    Ex: set_category(row, "Manufacturer", "TOYOTA")
-        -> cherche une colonne "Manufacturer_TOYOTA" et la met à 1
-    Si la colonne n'existe pas, c'est probablement la catégorie de référence
-    (celle supprimée par drop_first=True à l'entraînement) -> rien à faire,
-    laisser tout à 0 pour cette variable revient au même.
-    """
     col_name = f"{prefix}_{value}"
     if col_name in row.columns:
         row[col_name] = 1
@@ -37,15 +25,11 @@ def set_category(row, prefix, value):
         print(f"  (info : '{value}' traité comme catégorie de référence pour {prefix})")
 
 
-# ============================================================
-# 2. Construire une ligne vide avec exactement les mêmes colonnes
-#    que celles utilisées à l'entraînement (tout à 0 par défaut)
-# ============================================================
+# On prépare une ligne avec exactement les mêmes colonnes que pendant l'entraînement.
 new_car = pd.DataFrame(0, index=[0], columns=columns)
 
-# ============================================================
-# 3. Saisie interactive des caractéristiques de la voiture
-# ============================================================
+
+# Saisie des caractéristiques de la voiture.
 print("=== Saisis les caractéristiques de la voiture ===\n")
 
 prod_year = int(input("Année de production (ex: 2019) : "))
@@ -85,9 +69,8 @@ set_category(new_car, "Wheel", wheel)
 color = input("Couleur (ex: Black, White, Silver) : ").strip()
 set_category(new_car, "Color", color)
 
-# ============================================================
-# 4. Prédiction
-# ============================================================
+
+# Le modèle utilise les informations saisies pour estimer le prix.
 prediction = model.predict(new_car)[0]
 
 print(f"\n{'='*40}")
